@@ -1,85 +1,64 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { environment } from '@environments/environment';
-import { RESTCountry } from '../interfaces/rest-countries.interface';
-import { catchError, delay, map, Observable, of, tap, throwError } from 'rxjs';
-import { CountryMapper } from '../mappers/country.mapper';
-import { Country } from '../interfaces/country.interface';
+import { map, Observable, of, shareReplay } from 'rxjs';
+import type { Country } from '../interfaces/country.interface';
 
-@Injectable({
-  providedIn: 'root',
-})
+type CountryRecord = Omit<Country, 'capital'> & {
+  cca3: string;
+  names: string[];
+  capitals: string[];
+};
+
+function normalize(text: string): string {
+  return text.trim().normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+}
+
+function toCountry({ cca3, names, capitals, ...country }: CountryRecord): Country {
+  return { ...country, capital: capitals.join(', ') };
+}
+
+@Injectable({ providedIn: 'root' })
 export class CountryService {
-  private http = inject(HttpClient);
-  private queryCachePorCapital = new Map<string, Country[]>();
-  private queryCacheByCountry = new Map<string, Country[]>();
-  private queryCacheByRegion = new Map<string, Country[]>();
+  private readonly countries$ = inject(HttpClient)
+    .get<CountryRecord[]>('data/countries.json')
+    .pipe(shareReplay({ bufferSize: 1, refCount: false }));
 
   searchByCapital(query: string): Observable<Country[]> {
-    query = query.toLowerCase();
-    if (this.queryCachePorCapital.has(query))
-      return of(this.queryCachePorCapital.get(query) ?? []);
-
-    return this.http
-      .get<RESTCountry[]>(`${environment.rest_api}/capital/${query}`)
-      .pipe(
-        map((resp) => CountryMapper.mapRestCountrysToRestCountryArray(resp)),
-        tap((countries) => this.queryCachePorCapital.set(query, countries)),
-        catchError((error) => {
-          return this.errorMessage;
-        })
-      );
+    return this.search(query, (country, normalizedQuery) =>
+      country.capitals.some((capital) => normalize(capital).includes(normalizedQuery)),
+    );
   }
 
   searchByCountry(query: string): Observable<Country[]> {
-    query = query.toLowerCase();
-    if (this.queryCacheByCountry.get(query))
-      return of(this.queryCacheByCountry.get(query)! ?? []);
-
-    return this.http
-      .get<RESTCountry[]>(`${environment.rest_api}/name/${query}`)
-      .pipe(
-        map((resp) => CountryMapper.mapRestCountrysToRestCountryArray(resp)),
-        tap((country) => this.queryCacheByCountry.set(query, country)),
-        delay(2000),
-        catchError((error) => {
-          return this.errorMessage;
-        })
-      );
-  }
-
-  searchByCountryByAlphaCode(code: string): Observable<Country> {
-    code = code.toUpperCase();
-    return this.http
-      .get<RESTCountry[]>(`${environment.rest_api}/alpha/${code}`)
-      .pipe(
-        map((resp) => CountryMapper.mapRestCountrysToRestCountryArray(resp)),
-        map((countries) => countries.at(0)!),
-        catchError((error) => {
-          return this.errorMessage;
-        })
-      );
+    return this.search(query, (country, normalizedQuery) =>
+      country.names.some((name) => normalize(name).includes(normalizedQuery)),
+    );
   }
 
   searchByRegion(query: string): Observable<Country[]> {
-    query = query.toLowerCase();
-    if (this.queryCacheByRegion.get(query))
-      return of(this.queryCacheByRegion.get(query)! ?? []);
-
-    return this.http
-      .get<RESTCountry[]>(`${environment.rest_api}/region/${query}`)
-      .pipe(
-        map((resp) => CountryMapper.mapRestCountrysToRestCountryArray(resp)),
-        tap((country) => this.queryCacheByRegion.set(query, country)),
-        catchError((error) => {
-          return this.errorMessage;
-        })
-      );
+    return this.search(query, (country, normalizedQuery) => normalize(country.region) === normalizedQuery);
   }
 
-  get errorMessage() {
-    return throwError(
-      () => new Error('No se pudo obtener información con ese query')
+  searchByCountryByAlphaCode(code: string): Observable<Country> {
+    const normalizedCode = code.trim().toUpperCase();
+    return this.countries$.pipe(
+      map((countries) => {
+        const country = countries.find(({ cca2, cca3 }) => normalizedCode === cca2 || normalizedCode === cca3);
+        if (!country) throw new Error('No se encontró el país solicitado');
+        return toCountry(country);
+      }),
+    );
+  }
+
+  private search(
+    query: string,
+    match: (country: CountryRecord, query: string) => boolean,
+  ): Observable<Country[]> {
+    const normalizedQuery = normalize(query);
+    if (!normalizedQuery) return of([]);
+
+    return this.countries$.pipe(
+      map((countries) => countries.filter((country) => match(country, normalizedQuery)).map(toCountry)),
     );
   }
 }

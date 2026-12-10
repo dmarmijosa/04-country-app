@@ -1,0 +1,14 @@
+The file countries.json is an adapted source dataset from REST Countries.
+It is subject to the Mozilla Public License, v. 2.0. See
+REST-COUNTRIES-LICENSE.txt beside this file, or https://mozilla.org/MPL/2.0/.
+This notice is specific to the dataset, not the surrounding Angular app.
+
+Original source (locked revision):
+https://github.com/restcountries/restcountries/blob/bfadee4f951682c29970e53677707bc558e80b74/src/main/resources/countriesV3.1.json
+SHA-256 of that source JSON: 8209daa9fd26e842e84992739dfbfb272566b60357a6ee760955bb4e9f2cc18e
+
+This file is the editable source form of the adapted dataset. Fields unnecessary
+for searching and displaying countries were dropped, keeping the names, capital,
+codes, population, region and links used by the app. No flag image is copied.
+In the source tree, scripts/prepare-country-snapshot.mjs recreates this dataset
+from the original JSON.

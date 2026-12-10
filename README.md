@@ -57,3 +57,17 @@ Angular CLI does not come with an end-to-end testing framework by default. You c
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+
+## Fuente de datos
+
+La API pública REST Countries v3.1 fue retirada. Esta aplicación carga una
+instantánea local para buscar por país, capital y región y consultar fichas
+sin claves de API. La población es un dato de esa instantánea, no una cifra
+actualizada automáticamente. Las imágenes de las banderas todavía se cargan
+desde sus fuentes externas originales.
+
+- [Datos originales de REST Countries](https://github.com/restcountries/restcountries/blob/bfadee4f951682c29970e53677707bc558e80b74/src/main/resources/countriesV3.1.json)
+- [Aviso de procedencia y licencia MPL 2.0 del conjunto de datos](public/data/NOTICE.txt)
+
+Para regenerar el conjunto reducido a partir de ese archivo:
+`node scripts/prepare-country-snapshot.mjs ruta/a/countriesV3.1.json`.
