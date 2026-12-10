@@ -1,21 +1,21 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const source = process.argv[2];
-if (!source) throw new Error('Provide the path to the upstream countriesV3.1.json.');
+const sourcePath = process.argv[2];
+if (!sourcePath) throw new Error('Provide the path to the upstream countriesV3.1.json.');
 
-const rows = JSON.parse(readFileSync(source, 'utf8'));
-const records = rows.map((row) => ({
-  cca2: row.cca2,
-  cca3: row.cca3,
-  flag: row.flag,
-  flagSvg: row.flags.svg,
-  name: row.translations.spa?.common ?? row.name.common,
-  names: [...new Set([row.name.common, row.name.official, row.translations.spa?.common].filter(Boolean))],
-  capitals: row.capital ?? [],
-  population: row.population,
-  region: row.region,
-  subRegion: row.subregion ?? '',
+const upstreamCountries = JSON.parse(readFileSync(sourcePath, 'utf8'));
+const countryRecords = upstreamCountries.map((upstreamCountry) => ({
+  cca2: upstreamCountry.cca2,
+  cca3: upstreamCountry.cca3,
+  flag: upstreamCountry.flag,
+  flagSvg: upstreamCountry.flags.svg,
+  name: upstreamCountry.translations.spa?.common ?? upstreamCountry.name.common,
+  names: [...new Set([upstreamCountry.name.common, upstreamCountry.name.official, upstreamCountry.translations.spa?.common].filter(Boolean))],
+  capitals: upstreamCountry.capital ?? [],
+  population: upstreamCountry.population,
+  region: upstreamCountry.region,
+  subRegion: upstreamCountry.subregion ?? '',
 }));
 
-const data = '[\n' + records.map((record) => '  ' + JSON.stringify(record)).join(',\n') + '\n]\n';
-writeFileSync(new URL('../public/data/countries.json', import.meta.url), data);
+const snapshotJson = '[\n' + countryRecords.map((countryRecord) => '  ' + JSON.stringify(countryRecord)).join(',\n') + '\n]\n';
+writeFileSync(new URL('../public/data/countries.json', import.meta.url), snapshotJson);
